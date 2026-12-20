@@ -28,6 +28,7 @@ public class ChatClientGUI extends JFrame {
     private JPanel messagesPanel;
     private JScrollPane scrollPane;
     private JTextField inputField;
+    private JButton sendBtn;
     private JPanel sidebarUsersPanel;
     private JLabel typingLabel;
     private PrintWriter out;
@@ -269,7 +270,7 @@ public class ChatClientGUI extends JFrame {
         inputField.setBorder(BorderFactory.createEmptyBorder());
         inputField.putClientProperty("JTextField.placeholderText", "Message #general...");
 
-        JButton sendBtn = new JButton("Send →") {
+        sendBtn = new JButton("Send →") {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -414,31 +415,75 @@ public class ChatClientGUI extends JFrame {
     }
 
     private void connectToServer() {
-        try {
-            Socket socket = new Socket(SERVER_IP, PORT);
-            out = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
-            out.println(username);
+        inputField.setEnabled(false);
+        sendBtn.setEnabled(false);
+        typingLabel.setText("Connecting to server...");
 
-            new Thread(() -> {
+        Socket socket = new Socket();
+
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent event) {
                 try {
-                    BufferedReader in = new BufferedReader(
-                            new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
-                    String msg;
-                    while ((msg = in.readLine()) != null) {
-                        final String m = msg;
-                        SwingUtilities.invokeLater(() -> handleIncoming(m));
-                    }
-                } catch (IOException e) {
-                    SwingUtilities.invokeLater(() ->
-                            addSystemMessage("Disconnected from server"));
+                    socket.close();
+                } catch (IOException ignored) {
                 }
-            }).start();
+            }
+        });
 
-        } catch (IOException e) {
-            JOptionPane.showMessageDialog(this,
-                    "Cannot connect! Make sure Server.java is running.",
-                    "Connection Error", JOptionPane.ERROR_MESSAGE);
-        }
+        Thread connectionThread = new Thread(() -> {
+            String endMessage = "Disconnected from server";
+
+            try (socket) {
+                socket.connect(
+                        new InetSocketAddress(SERVER_IP, PORT), 5000);
+
+                try (PrintWriter writer = new PrintWriter(
+                             socket.getOutputStream(), true,
+                             StandardCharsets.UTF_8);
+                     BufferedReader in = new BufferedReader(
+                             new InputStreamReader(
+                                     socket.getInputStream(),
+                                     StandardCharsets.UTF_8))) {
+
+                    writer.println(username);
+
+                    String message;
+
+                    while ((message = in.readLine()) != null) {
+                        final String incoming = message;
+
+                        SwingUtilities.invokeLater(() -> {
+                            if (incoming.equals("JOIN:" + username)) {
+                                out = writer;
+                                inputField.setEnabled(true);
+                                sendBtn.setEnabled(true);
+                                typingLabel.setText("All quiet here...");
+                                inputField.requestFocusInWindow();
+                            }
+
+                            handleIncoming(incoming);
+                        });
+                    }
+                }
+
+            } catch (IOException e) {
+                endMessage = "Connection failed or lost. Check the server.";
+            } finally {
+                final String status = endMessage;
+
+                SwingUtilities.invokeLater(() -> {
+                    out = null;
+                    inputField.setEnabled(false);
+                    sendBtn.setEnabled(false);
+                    typingLabel.setText("Disconnected");
+                    addSystemMessage(status);
+                });
+            }
+        }, "chat-connection");
+
+        connectionThread.setDaemon(true);
+        connectionThread.start();
     }
 
     private void handleIncoming(String msg) {
