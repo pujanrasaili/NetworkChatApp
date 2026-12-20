@@ -21,7 +21,7 @@ public class ChatClientGUI extends JFrame {
     private static final Color BG_BUBBLE_ME = new Color(109, 40, 217);
     private static final Color PURPLE       = new Color(124, 58, 237);
     private static final Color TEXT_WHITE   = new Color(226, 232, 240);
-    private static final Color TEXT_MUTED   = new Color(255, 255, 255, 80);
+    private static final Color TEXT_MUTED   = new Color(156, 163, 175);
     private static final Color BORDER       = new Color(255, 255, 255, 18);
     private static final Color GREEN_DOT    = new Color(34, 197, 94);
 
@@ -31,9 +31,9 @@ public class ChatClientGUI extends JFrame {
     private JButton sendBtn;
     private JPanel sidebarUsersPanel;
     private JLabel typingLabel;
+    private Timer typingTimer;
     private PrintWriter out;
     private String username;
-    private String avatarInitial;
 
     public ChatClientGUI() {
         username = JOptionPane.showInputDialog(null,
@@ -41,7 +41,6 @@ public class ChatClientGUI extends JFrame {
                 JOptionPane.PLAIN_MESSAGE);
         if (username == null || username.trim().isEmpty())
             username = "User" + (int)(Math.random() * 999);
-        avatarInitial = String.valueOf(username.charAt(0)).toUpperCase();
         buildUI();
         connectToServer();
     }
@@ -102,7 +101,6 @@ public class ChatClientGUI extends JFrame {
         sidebarUsersPanel.setLayout(new BoxLayout(sidebarUsersPanel, BoxLayout.Y_AXIS));
         sidebarUsersPanel.setBackground(BG_CARD);
 
-        addUserToSidebar(sidebarUsersPanel, avatarInitial, username, "You", true);
 
         sidebar.add(logoPanel);
         sidebar.add(sep1);
@@ -212,6 +210,9 @@ public class ChatClientGUI extends JFrame {
         roomName.setForeground(Color.WHITE);
 
         typingLabel = new JLabel("All quiet here...");
+        typingTimer = new Timer(2000,
+                e -> typingLabel.setText("All quiet here..."));
+        typingTimer.setRepeats(false);
         typingLabel.setFont(new Font("SansSerif", Font.PLAIN, 11));
         typingLabel.setForeground(TEXT_MUTED);
 
@@ -275,10 +276,16 @@ public class ChatClientGUI extends JFrame {
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                GradientPaint gp = new GradientPaint(0, 0, PURPLE, getWidth(), getHeight(), BG_BUBBLE_ME);
+                Color startColor = isEnabled()
+                        ? PURPLE : new Color(55, 55, 65);
+                Color endColor = isEnabled()
+                        ? BG_BUBBLE_ME : new Color(45, 45, 55);
+
+                GradientPaint gp = new GradientPaint(
+                        0, 0, startColor, getWidth(), getHeight(), endColor);
                 g2.setPaint(gp);
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
-                g2.setColor(Color.WHITE);
+                g2.setColor(isEnabled() ? Color.WHITE : TEXT_MUTED);
                 g2.setFont(getFont());
                 FontMetrics fm = g2.getFontMetrics();
                 int x = (getWidth() - fm.stringWidth(getText())) / 2;
@@ -335,7 +342,6 @@ public class ChatClientGUI extends JFrame {
 
         JPanel row = new JPanel(new BorderLayout());
         row.setBackground(BG_DARK);
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
 
         // Bubble panel
         JPanel bubble = new JPanel();
@@ -361,7 +367,7 @@ public class ChatClientGUI extends JFrame {
 
         JLabel timeLabel = new JLabel(time);
         timeLabel.setFont(new Font("SansSerif", Font.PLAIN, 10));
-        timeLabel.setForeground(new Color(255, 255, 255, 80));
+        timeLabel.setForeground(isMe ? new Color(235, 225, 255) : TEXT_MUTED);
         timeLabel.setAlignmentX(isMe ? RIGHT_ALIGNMENT : LEFT_ALIGNMENT);
 
         bubble.add(msgLabel);
@@ -402,6 +408,9 @@ public class ChatClientGUI extends JFrame {
             leftPanel.add(bubbleWrapper, BorderLayout.CENTER);
             row.add(leftPanel, BorderLayout.WEST);
         }
+
+        row.setMaximumSize(new Dimension(
+                Integer.MAX_VALUE, row.getPreferredSize().height));
 
         messagesPanel.add(row);
         messagesPanel.add(Box.createVerticalStrut(10));
@@ -476,7 +485,13 @@ public class ChatClientGUI extends JFrame {
                     out = null;
                     inputField.setEnabled(false);
                     sendBtn.setEnabled(false);
+                    typingTimer.stop();
                     typingLabel.setText("Disconnected");
+
+                    sidebarUsersPanel.removeAll();
+                    sidebarUsersPanel.revalidate();
+                    sidebarUsersPanel.repaint();
+
                     addSystemMessage(status);
                 });
             }
@@ -493,9 +508,7 @@ public class ChatClientGUI extends JFrame {
             String typer = msg.substring(7);
             if (!typer.equals(username)) {
                 typingLabel.setText(typer + " is typing...");
-                Timer t = new Timer(2000, e -> typingLabel.setText("All quiet here..."));
-                t.setRepeats(false);
-                t.start();
+                typingTimer.restart();
             }
         } else if (msg.startsWith("JOIN:")) {
             String joiner = msg.substring(5);
@@ -504,7 +517,7 @@ public class ChatClientGUI extends JFrame {
             }
             addUserToSidebar(sidebarUsersPanel,
                     String.valueOf(joiner.charAt(0)).toUpperCase(),
-                    joiner, "online", true);
+                    joiner, joiner.equals(username) ? "You" : "online", true);
             sidebarUsersPanel.revalidate();
             sidebarUsersPanel.repaint();
         } else if (msg.startsWith("LEAVE:")) {
