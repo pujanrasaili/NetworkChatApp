@@ -219,9 +219,9 @@ public class ChatClientGUI extends JFrame {
         left.add(info);
         bar.add(left, BorderLayout.WEST);
 
-        JLabel tagLabel = new JLabel("🔐 End-to-end encrypted");
+        JLabel tagLabel = new JLabel("Unencrypted chat");
         tagLabel.setFont(new Font("SansSerif", Font.PLAIN, 11));
-        tagLabel.setForeground(new Color(34, 197, 94, 150));
+        tagLabel.setForeground(TEXT_MUTED);
         bar.add(tagLabel, BorderLayout.EAST);
 
         return bar;
@@ -233,8 +233,8 @@ public class ChatClientGUI extends JFrame {
         messagesPanel.setBackground(BG_DARK);
         messagesPanel.setBorder(new EmptyBorder(16, 20, 8, 20));
 
-        addSystemMessage("Welcome to NexChat · End-to-end encrypted");
-        addSystemMessage("Logged in as " + username);
+        addSystemMessage("Welcome to NexChat");
+        addSystemMessage("Username: " + username);
 
         scrollPane = new JScrollPane(messagesPanel);
         scrollPane.setBackground(BG_DARK);
@@ -357,7 +357,7 @@ public class ChatClientGUI extends JFrame {
         msgLabel.setForeground(TEXT_WHITE);
         msgLabel.setAlignmentX(LEFT_ALIGNMENT);
 
-        JLabel timeLabel = new JLabel(time + (isMe ? " ✓✓" : ""));
+        JLabel timeLabel = new JLabel(time);
         timeLabel.setFont(new Font("SansSerif", Font.PLAIN, 10));
         timeLabel.setForeground(new Color(255, 255, 255, 80));
         timeLabel.setAlignmentX(isMe ? RIGHT_ALIGNMENT : LEFT_ALIGNMENT);
@@ -452,7 +452,7 @@ public class ChatClientGUI extends JFrame {
         } else if (msg.startsWith("JOIN:")) {
             String joiner = msg.substring(5);
             if (!joiner.equals(username)) {
-                addSystemMessage("🟢 " + joiner + " joined");
+                addSystemMessage("" + joiner + " joined");
             }
             addUserToSidebar(sidebarUsersPanel,
                     String.valueOf(joiner.charAt(0)).toUpperCase(),
@@ -461,7 +461,7 @@ public class ChatClientGUI extends JFrame {
             sidebarUsersPanel.repaint();
         } else if (msg.startsWith("LEAVE:")) {
             String leaver = msg.substring(6);
-            addSystemMessage("🔴 " + leaver + " left");
+            addSystemMessage("" + leaver + " left");
             removeUserFromSidebar(leaver);
         } else if (msg.contains(": ")) {
             int idx = msg.indexOf(": ");

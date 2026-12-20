@@ -1,4 +1,4 @@
-# NetworkChatApp 💬
+# NetworkChatApp
 
 A multi-client real-time chat application built with Java.
 
@@ -18,5 +18,11 @@ A multi-client real-time chat application built with Java.
 - Java Threads (Runnable)
 - Java I/O Streams (BufferedReader, PrintWriter)
 
+## Security Limitations
+
+Messages are transmitted over unencrypted TCP sockets.
+The application does not provide user authentication.
+Use it only in trusted development environments.
+
 ## Author
-Pujan Rasaili — 1st Year Software Engineering Student
+Pujan Rasaili
