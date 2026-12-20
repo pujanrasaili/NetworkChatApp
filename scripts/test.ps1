@@ -8,7 +8,8 @@ $suites = @(
     "chatgui.ServerIntegrationTest",
     "chatgui.ProtocolValidationTest",
     "chatgui.ProtocolLineReaderTest",
-    "chatgui.HandshakeTimeoutTest"
+    "chatgui.HandshakeTimeoutTest",
+    "ConsoleChatTest"
 )
 
 try {

@@ -1,44 +1,87 @@
 import java.io.*;
 import java.net.*;
+import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
 
 public class ChatClient {
+
     private static final String HOST = "localhost";
     private static final int PORT = 12345;
 
-    public static void main(String[] args) throws IOException {
-        Socket socket = new Socket(HOST, PORT);
-        PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-        BufferedReader in = new BufferedReader(
-                new InputStreamReader(socket.getInputStream())
-        );
+    public static void main(String[] args) {
 
-        Scanner scanner = new Scanner(System.in);
-        System.out.print("Enter your username: ");
-        String username = scanner.nextLine();
-        out.println(username);
+        try (Socket socket = new Socket()) {
 
-        // Thread to receive messages from server
-        new Thread(() -> {
-            try {
-                String msg;
-                while ((msg = in.readLine()) != null) {
-                    System.out.println(msg);
+            socket.connect(new InetSocketAddress(HOST, PORT), 5000);
+
+            try (PrintWriter out = new PrintWriter(
+                         socket.getOutputStream(), true, StandardCharsets.UTF_8);
+                 BufferedReader in = new BufferedReader(
+                         new InputStreamReader(
+                                 socket.getInputStream(), StandardCharsets.UTF_8));
+                 Scanner scanner = new Scanner(
+                         System.in, StandardCharsets.UTF_8)) {
+
+                System.out.print("Enter your username: ");
+
+                if (!scanner.hasNextLine()) {
+                    return;
                 }
-            } catch (IOException e) {
-                System.out.println("Disconnected from server.");
+
+                out.println(scanner.nextLine());
+
+                String response = in.readLine();
+
+                if (response == null || response.startsWith("ERROR:")) {
+                    System.out.println(response == null
+                            ? "Server closed the connection." : response);
+                    return;
+                }
+
+                System.out.println(response);
+
+                Thread receiver = new Thread(() -> {
+                    try {
+                        String message;
+
+                        while ((message = in.readLine()) != null) {
+                            System.out.println(message);
+                        }
+                    } catch (IOException ignored) {
+                    }
+
+                    System.out.println("Disconnected from server.");
+                }, "console-message-receiver");
+
+                receiver.setDaemon(true);
+                receiver.start();
+
+                System.out.println(
+                        "Connected. Type 'quit' to exit.");
+
+                while (scanner.hasNextLine()) {
+                    String message = scanner.nextLine();
+
+                    if (message.equalsIgnoreCase("quit")) {
+                        break;
+                    }
+
+                    if (message.length() > 2048) {
+                        System.out.println("Message is too long.");
+                        continue;
+                    }
+
+                    out.println(message);
+
+                    if (out.checkError()) {
+                        System.out.println("Unable to send message.");
+                        break;
+                    }
+                }
             }
-        }).start();
 
-        // Main thread sends your messages
-        System.out.println("Connected! Start chatting (type 'quit' to exit):");
-        while (scanner.hasNextLine()) {
-            String line = scanner.nextLine();
-            if (line.equalsIgnoreCase("quit")) break;
-            out.println(line);
+        } catch (IOException e) {
+            System.out.println("Connection failed: " + e.getMessage());
         }
-
-        socket.close();
-        System.out.println("You left the chat.");
     }
 }
