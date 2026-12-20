@@ -5,17 +5,26 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.net.ProtocolException;
 import java.nio.charset.StandardCharsets;
 
 public class ClientHandler implements Runnable {
 
+    private static final int REGISTRATION_TIMEOUT_MS = 10000;
+
     private final Socket socket;
+    private final int registrationTimeoutMillis;
     private PrintWriter out;
     private String username;
 
     public ClientHandler(Socket socket) {
+        this(socket, REGISTRATION_TIMEOUT_MS);
+    }
+
+    ClientHandler(Socket socket, int registrationTimeoutMillis) {
         this.socket = socket;
+        this.registrationTimeoutMillis = registrationTimeoutMillis;
     }
 
     public String getUsername() {
@@ -31,8 +40,13 @@ public class ClientHandler implements Runnable {
                      connection.getOutputStream(), true, StandardCharsets.UTF_8)) {
 
             out = writer;
+            connection.setSoTimeout(registrationTimeoutMillis);
+
             try {
                 username = ProtocolLineReader.readLine(in, 24);
+            } catch (SocketTimeoutException e) {
+                out.println("ERROR:Username entry timed out");
+                return;
             } catch (ProtocolException e) {
                 out.println("ERROR:Invalid username");
                 return;
@@ -47,6 +61,8 @@ public class ClientHandler implements Runnable {
                 out.println("ERROR:Invalid username");
                 return;
             }
+
+            connection.setSoTimeout(0);
 
             if (!Server.registerClient(this)) {
                 out.println("ERROR:Username already in use");
