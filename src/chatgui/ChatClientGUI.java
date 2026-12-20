@@ -12,6 +12,8 @@ import java.util.Date;
 
 public class ChatClientGUI extends JFrame {
 
+    private static final long serialVersionUID = 1L;
+
     private static final String SERVER_IP = "localhost";
     private static final int PORT = 6000;
 
@@ -32,7 +34,7 @@ public class ChatClientGUI extends JFrame {
     private JPanel sidebarUsersPanel;
     private JLabel typingLabel;
     private Timer typingTimer;
-    private PrintWriter out;
+    private transient PrintWriter out;
     private String username;
 
     public ChatClientGUI() {
@@ -41,8 +43,7 @@ public class ChatClientGUI extends JFrame {
                 JOptionPane.PLAIN_MESSAGE);
         if (username == null || username.trim().isEmpty())
             username = "User" + (int)(Math.random() * 999);
-        buildUI();
-        connectToServer();
+
     }
 
     private void buildUI() {
@@ -547,6 +548,10 @@ public class ChatClientGUI extends JFrame {
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
         } catch (Exception ignored) {}
-        SwingUtilities.invokeLater(ChatClientGUI::new);
+        SwingUtilities.invokeLater(() -> {
+            ChatClientGUI client = new ChatClientGUI();
+            client.buildUI();
+            client.connectToServer();
+        });
     }
 }

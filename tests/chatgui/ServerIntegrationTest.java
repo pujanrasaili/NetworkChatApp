@@ -71,7 +71,7 @@ public class ServerIntegrationTest {
                             "PASS: Unregistered clients receive no broadcasts");
                 }
 
-                pending.close();
+                pending.shutdownOutput();
 
                 try (Socket bob = new Socket(
                             InetAddress.getLoopbackAddress(), port)) {
