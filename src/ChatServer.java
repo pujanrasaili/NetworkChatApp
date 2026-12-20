@@ -1,3 +1,5 @@
+import chatcommon.ProtocolLineReader;
+
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
@@ -62,7 +64,12 @@ public class ChatServer {
                      socket.getOutputStream(), true, StandardCharsets.UTF_8)) {
 
             socket.setSoTimeout(10000);
-            username = in.readLine();
+            try {
+                username = ProtocolLineReader.readLine(in, 24);
+            } catch (ProtocolException e) {
+                out.println("ERROR:Invalid username");
+                return;
+            }
 
             if (username == null) {
                 return;
@@ -86,9 +93,15 @@ public class ChatServer {
 
             String message;
 
-            while ((message = in.readLine()) != null) {
-                if (message.length() > 2048) {
-                    out.println("ERROR:Message is too long");
+            while (true) {
+                try {
+                    message = ProtocolLineReader.readLine(in, 2048);
+                } catch (ProtocolException e) {
+                    out.println("ERROR:Invalid or oversized message");
+                    break;
+                }
+
+                if (message == null) {
                     break;
                 }
 

@@ -1,15 +1,15 @@
-package chatgui;
+package chatcommon;
 
 import java.io.IOException;
 import java.io.Reader;
 import java.net.ProtocolException;
 
-final class ProtocolLineReader {
+public final class ProtocolLineReader {
 
     private ProtocolLineReader() {
     }
 
-    static String readLine(Reader reader, int maxLength)
+    public static String readLine(Reader reader, int maxLength)
             throws IOException {
 
         StringBuilder line = new StringBuilder();

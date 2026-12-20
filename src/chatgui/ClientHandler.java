@@ -1,5 +1,7 @@
 package chatgui;
 
+import chatcommon.ProtocolLineReader;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;

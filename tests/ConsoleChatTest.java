@@ -65,6 +65,16 @@ public class ConsoleChatTest {
 
             System.out.println("PASS: Invalid console username rejected");
 
+            try (Peer oversized = new Peer(port)) {
+                oversized.out.print("a".repeat(25));
+                oversized.out.flush();
+                oversized.expect("ERROR:Invalid username");
+                oversized.expect(null);
+            }
+
+            System.out.println(
+                    "PASS: Oversized console username rejected before line ending");
+
             try (Peer alice = new Peer(port)) {
                 alice.out.println("Alice");
                 alice.expect("** Alice has joined the chat **");
@@ -92,8 +102,9 @@ public class ConsoleChatTest {
 
                     System.out.println("PASS: Console message broadcasting");
 
-                    bob.out.println("a".repeat(2049));
-                    bob.expect("ERROR:Message is too long");
+                    bob.out.print("a".repeat(2049));
+                    bob.out.flush();
+                    bob.expect("ERROR:Invalid or oversized message");
                     bob.expect(null);
 
                     System.out.println("PASS: Oversized console message rejected");
