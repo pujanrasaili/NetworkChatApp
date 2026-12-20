@@ -1,41 +1,49 @@
 package chatgui;
 
-import java.io.*;
-import java.net.*;
-import java.util.*;
+import java.io.IOException;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Server {
 
     private static final int PORT = 6000;
-    private static List<ClientHandler> clients = new ArrayList<>();
+    private static final List<ClientHandler> clients = new ArrayList<>();
 
     public static void main(String[] args) throws IOException {
-        System.out.println("Chat server started on port " + PORT);
-        ServerSocket serverSocket = new ServerSocket(PORT);
+        try (ServerSocket serverSocket = new ServerSocket(PORT)) {
+            System.out.println("Chat server started on port " + PORT);
+            serve(serverSocket);
+        }
+    }
 
-        while (true) {
+    static void serve(ServerSocket serverSocket) throws IOException {
+        while (!serverSocket.isClosed()) {
             Socket socket = serverSocket.accept();
             ClientHandler handler = new ClientHandler(socket);
-            clients.add(handler);
-            new Thread(handler).start();
+            new Thread(handler, "chat-client-handler").start();
         }
     }
 
-    public static synchronized void sendExistingUsers(ClientHandler newClient) {
+    static synchronized void registerClient(ClientHandler newClient) {
         for (ClientHandler client : clients) {
-            if (client != newClient && client.getUsername() != null) {
-                newClient.sendMessage("JOIN:" + client.getUsername());
-            }
+            newClient.sendMessage("JOIN:" + client.getUsername());
         }
+
+        clients.add(newClient);
+        broadcast("JOIN:" + newClient.getUsername());
     }
 
-    public static synchronized void broadcast(String message, ClientHandler sender) {
+    static synchronized void broadcast(String message) {
         for (ClientHandler client : clients) {
             client.sendMessage(message);
         }
     }
 
-    public static synchronized void removeClient(ClientHandler client) {
-        clients.remove(client);
+    static synchronized void removeClient(ClientHandler client) {
+        if (clients.remove(client)) {
+            broadcast("LEAVE:" + client.getUsername());
+        }
     }
 }

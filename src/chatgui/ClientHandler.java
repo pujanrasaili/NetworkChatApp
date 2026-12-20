@@ -1,13 +1,15 @@
 package chatgui;
 
-import java.io.*;
-import java.net.*;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.net.Socket;
 
 public class ClientHandler implements Runnable {
 
-    private Socket socket;
+    private final Socket socket;
     private PrintWriter out;
-    private BufferedReader in;
     private String username;
 
     public ClientHandler(Socket socket) {
@@ -20,33 +22,34 @@ public class ClientHandler implements Runnable {
 
     @Override
     public void run() {
-        try {
-            in  = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-            out = new PrintWriter(socket.getOutputStream(), true);
+        try (Socket connection = socket;
+             BufferedReader in = new BufferedReader(
+                     new InputStreamReader(connection.getInputStream()));
+             PrintWriter writer = new PrintWriter(
+                     connection.getOutputStream(), true)) {
 
+            out = writer;
             username = in.readLine();
 
-            // Send existing online users to this new client FIRST
-            Server.sendExistingUsers(this);
+            if (username == null || username.isBlank()) {
+                return;
+            }
 
-            // Then announce this user to everyone
-            Server.broadcast("JOIN:" + username, this);
+            Server.registerClient(this);
 
             String message;
             while ((message = in.readLine()) != null) {
                 if (message.startsWith("TYPING:")) {
-                    Server.broadcast(message, this);
+                    Server.broadcast(message);
                 } else {
-                    Server.broadcast(username + ": " + message, this);
+                    Server.broadcast(username + ": " + message);
                 }
             }
 
         } catch (IOException e) {
-            System.out.println(username + " disconnected.");
+            System.out.println("Client connection closed.");
         } finally {
             Server.removeClient(this);
-            Server.broadcast("LEAVE:" + username, this);
-            try { socket.close(); } catch (IOException ignored) {}
         }
     }
 
