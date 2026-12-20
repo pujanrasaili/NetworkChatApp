@@ -31,16 +31,25 @@ public class ClientHandler implements Runnable {
             out = writer;
             username = in.readLine();
 
-            if (username == null || username.isBlank()) {
+            if (username == null) {
                 return;
             }
 
-            Server.registerClient(this);
+            if (!username.equals(username.strip())
+                    || !username.matches("[\\p{L}\\p{N}_][\\p{L}\\p{N}_. -]{0,23}")) {
+                out.println("ERROR:Invalid username");
+                return;
+            }
+
+            if (!Server.registerClient(this)) {
+                out.println("ERROR:Username already in use");
+                return;
+            }
 
             String message;
             while ((message = in.readLine()) != null) {
                 if (message.startsWith("TYPING:")) {
-                    Server.broadcast(message);
+                    Server.broadcast("TYPING:" + username);
                 } else {
                     Server.broadcast(username + ": " + message);
                 }

@@ -26,13 +26,20 @@ public class Server {
         }
     }
 
-    static synchronized void registerClient(ClientHandler newClient) {
+    static synchronized boolean registerClient(ClientHandler newClient) {
+        for (ClientHandler client : clients) {
+            if (client.getUsername().equalsIgnoreCase(newClient.getUsername())) {
+                return false;
+            }
+        }
+
         for (ClientHandler client : clients) {
             newClient.sendMessage("JOIN:" + client.getUsername());
         }
 
         clients.add(newClient);
         broadcast("JOIN:" + newClient.getUsername());
+        return true;
     }
 
     static synchronized void broadcast(String message) {

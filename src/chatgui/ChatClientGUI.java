@@ -441,7 +441,9 @@ public class ChatClientGUI extends JFrame {
     }
 
     private void handleIncoming(String msg) {
-        if (msg.startsWith("TYPING:")) {
+        if (msg.startsWith("ERROR:")) {
+            addSystemMessage(msg.substring(6));
+        } else if (msg.startsWith("TYPING:")) {
             String typer = msg.substring(7);
             if (!typer.equals(username)) {
                 typingLabel.setText(typer + " is typing...");
