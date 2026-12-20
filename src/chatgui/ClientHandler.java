@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
+import java.net.ProtocolException;
+import java.nio.charset.StandardCharsets;
 
 public class ClientHandler implements Runnable {
 
@@ -24,12 +26,17 @@ public class ClientHandler implements Runnable {
     public void run() {
         try (Socket connection = socket;
              BufferedReader in = new BufferedReader(
-                     new InputStreamReader(connection.getInputStream()));
+                     new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8));
              PrintWriter writer = new PrintWriter(
-                     connection.getOutputStream(), true)) {
+                     connection.getOutputStream(), true, StandardCharsets.UTF_8)) {
 
             out = writer;
-            username = in.readLine();
+            try {
+                username = ProtocolLineReader.readLine(in, 24);
+            } catch (ProtocolException e) {
+                out.println("ERROR:Invalid username");
+                return;
+            }
 
             if (username == null) {
                 return;
@@ -47,7 +54,17 @@ public class ClientHandler implements Runnable {
             }
 
             String message;
-            while ((message = in.readLine()) != null) {
+            while (true) {
+                try {
+                    message = ProtocolLineReader.readLine(in, 2048);
+                } catch (ProtocolException e) {
+                    out.println("ERROR:Invalid or oversized message");
+                    break;
+                }
+
+                if (message == null) {
+                    break;
+                }
                 if (message.startsWith("TYPING:")) {
                     Server.broadcast("TYPING:" + username);
                 } else {

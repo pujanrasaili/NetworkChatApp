@@ -6,6 +6,7 @@ import java.awt.*;
 import java.awt.event.*;
 import java.io.*;
 import java.net.*;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
@@ -415,13 +416,13 @@ public class ChatClientGUI extends JFrame {
     private void connectToServer() {
         try {
             Socket socket = new Socket(SERVER_IP, PORT);
-            out = new PrintWriter(socket.getOutputStream(), true);
+            out = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
             out.println(username);
 
             new Thread(() -> {
                 try {
                     BufferedReader in = new BufferedReader(
-                            new InputStreamReader(socket.getInputStream()));
+                            new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
                     String msg;
                     while ((msg = in.readLine()) != null) {
                         final String m = msg;
